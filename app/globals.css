@@ -86,6 +86,17 @@ body {
   padding: 0;
   overflow: hidden;
   height: 100vh;
+  height: 100dvh;
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--klarinet-accent) 35%, transparent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--klarinet-accent);
+  outline-offset: 2px;
 }
 
 /* Scrollbar personalizado estilo Apple Music */
@@ -132,26 +143,225 @@ input[type="range"] {
   cursor: pointer;
 }
 
-input[type="range"]::-webkit-slider-runnable-track {
-  height: 4px;
-  border-radius: 2px;
-  background: var(--klarinet-secondary);
+/* Slider con relleno de progreso: usa --fill (0%–100%) y --track */
+input[type="range"].k-range {
+  --fill: 0%;
+  --track: color-mix(in srgb, var(--klarinet-text) 18%, transparent);
+  --bar: var(--klarinet-text);
+  height: 16px;
+  width: 100%;
 }
 
-input[type="range"]::-webkit-slider-thumb {
+input[type="range"].k-range::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--bar) var(--fill), var(--track) var(--fill));
+  transition: height 0.15s;
+}
+
+input[type="range"].k-range::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--bar) var(--fill), var(--track) var(--fill));
+}
+
+input[type="range"].k-range::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 12px;
-  height: 12px;
+  width: 13px;
+  height: 13px;
   border-radius: 50%;
-  background: var(--klarinet-text);
-  margin-top: -4px;
-  opacity: 0;
-  transition: opacity 0.15s;
+  background: var(--bar);
+  margin-top: -4.5px;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.35);
+  transform: scale(0);
+  transition: transform 0.15s;
 }
 
-input[type="range"]:hover::-webkit-slider-thumb {
-  opacity: 1;
+input[type="range"].k-range::-moz-range-thumb {
+  width: 13px;
+  height: 13px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--bar);
+  transform: scale(0);
+  transition: transform 0.15s;
+}
+
+input[type="range"].k-range:hover::-webkit-slider-thumb,
+input[type="range"].k-range:active::-webkit-slider-thumb,
+input[type="range"].k-range:focus-visible::-webkit-slider-thumb {
+  transform: scale(1);
+}
+
+input[type="range"].k-range:hover::-moz-range-thumb,
+input[type="range"].k-range:active::-moz-range-thumb {
+  transform: scale(1);
+}
+
+/* ====== Marca ====== */
+.logo-mark {
+  background: linear-gradient(
+    135deg,
+    var(--klarinet-accent) 0%,
+    color-mix(in srgb, var(--klarinet-accent) 45%, #7c3aed) 100%
+  );
+  box-shadow: 0 6px 20px -6px color-mix(in srgb, var(--klarinet-accent) 70%, transparent);
+}
+
+.text-gradient {
+  background: linear-gradient(
+    100deg,
+    var(--klarinet-text) 0%,
+    var(--klarinet-text) 40%,
+    var(--klarinet-accent) 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* ====== Ecualizador animado ====== */
+.eq {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 14px;
+}
+
+.eq > span {
+  width: 3px;
+  height: 100%;
+  border-radius: 2px;
+  background: currentColor;
+  transform-origin: bottom;
+  animation: eq-bar 0.9s ease-in-out infinite;
+}
+
+.eq > span:nth-child(2) { animation-delay: -0.35s; animation-duration: 0.75s; }
+.eq > span:nth-child(3) { animation-delay: -0.6s; animation-duration: 1.05s; }
+.eq > span:nth-child(4) { animation-delay: -0.15s; animation-duration: 0.85s; }
+
+.eq-paused > span {
+  animation-play-state: paused;
+}
+
+@keyframes eq-bar {
+  0%, 100% { transform: scaleY(0.25); }
+  50% { transform: scaleY(1); }
+}
+
+/* ====== Fondo ambiental animado (carátula difuminada) ====== */
+.ambient {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.ambient img {
+  position: absolute;
+  width: 140%;
+  height: 140%;
+  left: -20%;
+  top: -20%;
+  object-fit: cover;
+  filter: blur(70px) saturate(1.8);
+  opacity: 0.75;
+}
+
+.ambient img:nth-child(1) {
+  animation: ambient-spin 38s linear infinite;
+}
+
+.ambient img:nth-child(2) {
+  mix-blend-mode: screen;
+  opacity: 0.55;
+  animation: ambient-spin 52s linear infinite reverse, ambient-drift 23s ease-in-out infinite alternate;
+}
+
+.ambient::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 30%, transparent 0%, rgb(0 0 0 / 0.35) 70%, rgb(0 0 0 / 0.6) 100%);
+}
+
+@keyframes ambient-spin {
+  from { transform: rotate(0deg) scale(1.1); }
+  to { transform: rotate(360deg) scale(1.1); }
+}
+
+@keyframes ambient-drift {
+  from { translate: -8% -4%; }
+  to { translate: 8% 6%; }
+}
+
+/* ====== Animaciones de entrada ====== */
+@keyframes slide-up {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.3); }
+  100% { transform: scale(1); }
+}
+
+@keyframes shimmer {
+  from { background-position: -200% 0; }
+  to { background-position: 200% 0; }
+}
+
+.animate-slide-up { animation: slide-up 0.42s cubic-bezier(0.32, 0.72, 0, 1) both; }
+.animate-fade-up { animation: fade-up 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.animate-fade-in { animation: fade-in 0.3s ease-out both; }
+.animate-pop { animation: pop 0.35s ease-out; }
+
+.skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--klarinet-surface) 0%,
+    var(--klarinet-hover-bg) 50%,
+    var(--klarinet-surface) 100%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.6s linear infinite;
+}
+
+/* Tarjetas con elevación suave */
+.card-lift {
+  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.25s;
+}
+
+@media (hover: hover) {
+  .card-lift:hover {
+    transform: translateY(-4px);
+  }
+}
+
+/* Botón principal con halo del color de acento */
+.glow-accent {
+  box-shadow: 0 10px 30px -8px color-mix(in srgb, var(--klarinet-accent) 75%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
 }
 
 /* Safe area padding para dispositivos con notch / home indicator */
@@ -175,4 +385,46 @@ input[type="range"]:hover::-webkit-slider-thumb {
     -ms-overflow-style: none;
     scrollbar-width: none;
   }
+}
+
+/* Fuerza la paleta oscura dentro de vistas inmersivas (reproductor, modo auto) */
+.force-dark {
+  --klarinet-text: #ffffff;
+  --klarinet-text-secondary: rgb(255 255 255 / 0.72);
+  --klarinet-text-tertiary: rgb(255 255 255 / 0.5);
+  --klarinet-surface: rgb(255 255 255 / 0.1);
+  --klarinet-hover-bg: rgb(255 255 255 / 0.12);
+  --klarinet-active-bg: rgb(255 255 255 / 0.18);
+  --klarinet-border: rgb(255 255 255 / 0.12);
+  --klarinet-secondary: rgb(255 255 255 / 0.4);
+  color: var(--klarinet-text);
+  color-scheme: dark;
+}
+
+/* Feedback visual del modo auto */
+.car-flash {
+  animation: car-flash 0.7s ease-out both;
+}
+
+@keyframes car-flash {
+  0% { opacity: 0; transform: scale(0.7); }
+  20% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.2); }
+}
+
+/* Orbes difusos del onboarding */
+.onboard-orb {
+  position: absolute;
+  width: 45vmax;
+  height: 45vmax;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--orb) 0%, transparent 65%);
+  opacity: 0.45;
+  animation: orb-float 18s ease-in-out infinite alternate;
+}
+
+@keyframes orb-float {
+  0% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(6vw, 4vh) scale(1.15); }
+  100% { transform: translate(-4vw, 8vh) scale(0.95); }
 }

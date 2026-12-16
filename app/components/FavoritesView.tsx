@@ -190,7 +190,7 @@ export default function FavoritesView({
                 <line x1="21" y1="21" x2="16.65" y2="16.65" />
               </svg>
               <p className="text-text-secondary">
-                No se encontraron resultados para "{searchQuery}"
+                No se encontraron resultados para &ldquo;{searchQuery}&rdquo;
               </p>
             </div>
           )}

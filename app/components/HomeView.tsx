@@ -4,12 +4,19 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { GENRES } from "./GenreOnboarding";
 import type { Track } from "./Player";
 import type { SearchResultItem } from "../types/api";
+import Artwork from "./Artwork";
+import { AmbientBackground } from "./NowPlaying";
+import { Equalizer, PlayIcon, CarIcon } from "./icons";
+import { cleanTitle, resultToTrack } from "../lib/track";
+import { fetchGenreTracks } from "../lib/genre";
 
 interface HomeViewProps {
   onPlayTrack: (track: Track, trackList?: Track[]) => void;
   currentTrackId: string | null;
   recentlyPlayed: Track[];
   onRemoveFromHistory: (trackId: string) => void;
+  isPlaying: boolean;
+  onOpenCarMode: () => void;
 }
 
 interface CustomTag {
@@ -24,17 +31,6 @@ interface GenreSection {
   color: string;
   tracks: SearchResultItem[];
   isLoading: boolean;
-}
-
-function resultToTrack(item: SearchResultItem): Track {
-  return {
-    title: item.title,
-    artist: item.uploader.username,
-    thumbnail: item.thumbnail_src,
-    duration: item.duration,
-    url: item.url,
-    id: item.ID,
-  };
 }
 
 function getGreeting(): string {
@@ -63,6 +59,8 @@ export default function HomeView({
   currentTrackId,
   recentlyPlayed,
   onRemoveFromHistory,
+  isPlaying: playerIsPlaying,
+  onOpenCarMode,
 }: HomeViewProps) {
   const [userGenres, setUserGenres] = useState<string[]>([]);
   const [customTags, setCustomTags] = useState<CustomTag[]>([]);
@@ -126,26 +124,22 @@ export default function HomeView({
 
     sections.forEach((section, i) => {
       setTimeout(() => {
-        fetchGenreTracks(section.genreId, section.label);
+        loadSection(section.genreId, section.label);
       }, i * 400);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userGenres, customTags]);
 
-  const fetchGenreTracks = useCallback(
+  const loadSection = useCallback(
     async (genreId: string, label: string) => {
       try {
-        const query = `${label} music mix`;
-        const res = await fetch(
-          `/api/search?q=${encodeURIComponent(query)}`
-        );
-        const data = await res.json();
+        const merged = await fetchGenreTracks(label);
 
-        if (data.status === "success" && Array.isArray(data.result)) {
+        if (merged.length > 0) {
           setGenreSections((prev) =>
             prev.map((s) =>
               s.genreId === genreId
-                ? { ...s, tracks: data.result.slice(0, 8), isLoading: false }
+                ? { ...s, tracks: merged, isLoading: false }
                 : s
             )
           );
@@ -235,16 +229,67 @@ export default function HomeView({
     onPlayTrack(track, recentlyPlayed);
   };
 
+  const hero = recentlyPlayed[0];
+  const heroActive = !!hero && currentTrackId === hero.id;
+  const today = new Date().toLocaleDateString("es", { weekday: "long", day: "numeric", month: "long" });
+
   return (
     <div>
       {/* Saludo */}
-      <section className="mb-6 md:mb-8">
-        <h2 className="text-2xl md:text-3xl font-bold mb-1">
-          {getGreeting()}
-        </h2>
-        <p className="text-text-secondary text-sm md:text-base">
-          Descubre nueva música y disfruta tus artistas favoritos
-        </p>
+      <section className="mb-5 md:mb-8 animate-fade-up">
+        <p className="text-xs md:text-sm font-medium text-text-tertiary uppercase tracking-wider">{today}</p>
+        <h2 className="text-4xl md:text-5xl font-extrabold tracking-tight text-gradient pb-1">{getGreeting()}</h2>
+      </section>
+
+      {/* Destacados: continuar escuchando + modo auto */}
+      <section className="grid md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-3 md:gap-4 mb-8 md:mb-10 animate-fade-up" style={{ animationDelay: "60ms" }}>
+        {hero ? (
+          <button
+            onClick={() => handlePlayRecentTrack(hero)}
+            className="force-dark group relative overflow-hidden rounded-3xl text-left min-h-[170px] md:min-h-[240px] bg-black cursor-pointer"
+          >
+            <AmbientBackground id={hero.id} />
+            <div className="relative z-10 h-full flex items-center gap-4 md:gap-7 p-5 md:p-8">
+              <Artwork
+                id={hero.id}
+                fallback={hero.thumbnail}
+                size="lg"
+                className="w-28 h-28 md:w-44 md:h-44 rounded-2xl shadow-[0_20px_50px_-12px_rgb(0_0_0/0.8)] flex-shrink-0 transition-transform duration-500 group-hover:scale-[1.04]"
+              />
+              <div className="min-w-0 flex-1">
+                <p className="text-[10px] md:text-[11px] uppercase tracking-[0.2em] text-text-secondary mb-1">
+                  {heroActive ? "Sonando ahora" : "Continuar escuchando"}
+                </p>
+                <p className="text-xl md:text-3xl font-bold leading-tight line-clamp-2">{cleanTitle(hero.title)}</p>
+                <p className="text-sm md:text-base text-text-secondary truncate mt-1">{hero.artist}</p>
+                <span className="mt-4 inline-flex items-center gap-2 h-10 px-5 rounded-full bg-white text-black text-sm font-semibold transition-transform group-hover:scale-105">
+                  {heroActive && playerIsPlaying ? <Equalizer /> : <PlayIcon size={16} />}
+                  {heroActive ? "Sonando" : "Reproducir"}
+                </span>
+              </div>
+            </div>
+          </button>
+        ) : (
+          <div className="relative overflow-hidden rounded-3xl min-h-[170px] p-6 md:p-8 bg-gradient-to-br from-accent to-[#7c3aed] text-white flex flex-col justify-end">
+            <p className="text-2xl md:text-3xl font-bold leading-tight">Tu música, sin descargas.</p>
+            <p className="text-white/80 mt-1">Busca un artista o toca una canción de abajo para empezar.</p>
+          </div>
+        )}
+        <button
+          onClick={onOpenCarMode}
+          className="group rounded-3xl p-4 md:p-6 text-left bg-surface border border-border hover:bg-hover transition-colors cursor-pointer flex md:flex-col items-center md:items-start md:justify-between gap-4"
+        >
+          <span className="logo-mark w-12 h-12 md:w-14 md:h-14 rounded-2xl flex items-center justify-center text-white flex-shrink-0">
+            <CarIcon size={26} />
+          </span>
+          <span className="flex-1 md:flex-none min-w-0">
+            <span className="block text-lg md:text-xl font-bold">Modo auto</span>
+            <span className="block text-sm text-text-secondary">Botones gigantes y gestos para usar mientras manejas.</span>
+          </span>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="md:hidden text-text-tertiary flex-shrink-0">
+            <polyline points="9 18 15 12 9 6" />
+          </svg>
+        </button>
       </section>
 
       {/* Chips de géneros + tags personalizados */}
@@ -357,262 +402,148 @@ export default function HomeView({
       </section>
 
       {/* Escuchado recientemente */}
-      {recentlyPlayed.length > 0 && (
-        <section className="mb-6 md:mb-10">
-          <div className="flex items-center justify-between mb-3 md:mb-4">
-            <h3 className="text-lg md:text-xl font-bold">
-              Escuchado recientemente
-            </h3>
-          </div>
-          {/* Carrusel horizontal */}
-          <div className="overflow-x-auto overflow-y-hidden scrollbar-thin -mx-4 px-4 md:-mx-6 md:px-6">
-            <div className="flex gap-3 pb-2">
-              {recentlyPlayed.slice(0, 20).map((track, idx) => {
-                const isPlaying = currentTrackId === track.id;
-                return (
-                  <div
-                    key={`${track.id}-${idx}`}
-                    className="group/card relative flex-shrink-0 w-32 md:w-36"
+      {recentlyPlayed.length > 1 && (
+        <section className="mb-8 md:mb-10 animate-fade-up" style={{ animationDelay: "120ms" }}>
+          <h3 className="text-xl md:text-2xl font-bold mb-3 md:mb-4">Escuchado recientemente</h3>
+          <Carousel>
+            {recentlyPlayed.slice(0, 20).map((track, idx) => {
+              const active = currentTrackId === track.id;
+              return (
+                <div key={`${track.id}-${idx}`} className="group/card relative flex-shrink-0 w-32 md:w-40 snap-start">
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onRemoveFromHistory(track.id);
+                    }}
+                    className="absolute top-1.5 right-1.5 z-10 w-6 h-6 bg-black/60 backdrop-blur-sm text-white rounded-full text-sm flex items-center justify-center opacity-0 group-hover/card:opacity-100 transition-opacity cursor-pointer hover:bg-red-500"
+                    title="Eliminar del historial"
                   >
-                    {/* Botón eliminar */}
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onRemoveFromHistory(track.id);
-                      }}
-                      className="absolute -top-1.5 -right-1.5 z-10 w-5 h-5 bg-black/70 backdrop-blur-sm text-white rounded-full text-xs flex items-center justify-center opacity-0 group-hover/card:opacity-100 transition-opacity cursor-pointer hover:bg-red-500 shadow-sm"
-                      title="Eliminar del historial"
-                    >
-                      ×
-                    </button>
-                    <button
-                      onClick={() => handlePlayRecentTrack(track)}
-                      className="w-full text-left cursor-pointer"
-                    >
-                      <div className="aspect-square bg-surface rounded-lg mb-1.5 overflow-hidden relative">
-                        <img
-                          src={track.thumbnail}
-                          alt={track.title}
-                          className="w-full h-full object-cover"
-                          loading="lazy"
-                        />
-                        <div
-                          className={`absolute inset-0 flex items-center justify-center transition-opacity bg-black/40 ${
-                            isPlaying
-                              ? "opacity-100"
-                              : "opacity-0 group-hover/card:opacity-100"
-                          }`}
-                        >
-                          <div className="w-8 h-8 rounded-full bg-accent flex items-center justify-center shadow-lg">
-                            {isPlaying ? (
-                              <EqualizerIcon />
-                            ) : (
-                              <svg
-                                width="14"
-                                height="14"
-                                viewBox="0 0 24 24"
-                                fill="#fff"
-                              >
-                                <polygon points="6,3 20,12 6,21" />
-                              </svg>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                      <p
-                        className={`text-xs font-medium line-clamp-2 leading-tight mb-0.5 ${
-                          isPlaying ? "text-accent" : "text-foreground"
-                        }`}
-                      >
-                        {track.title}
-                      </p>
-                      <p className="text-[10px] text-text-secondary truncate">
-                        {track.artist}
-                      </p>
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
+                    ×
+                  </button>
+                  <TrackCard
+                    id={track.id}
+                    thumbnail={track.thumbnail}
+                    title={track.title}
+                    subtitle={track.artist}
+                    active={active}
+                    playing={active && playerIsPlaying}
+                    onClick={() => handlePlayRecentTrack(track)}
+                  />
+                </div>
+              );
+            })}
+          </Carousel>
         </section>
       )}
 
       {/* Secciones por género */}
-      {genreSections.map((section) => (
-        <section key={section.genreId} className="mb-6 md:mb-10">
-          <div className="flex items-center gap-2 mb-3 md:mb-5">
-            <span className="text-lg">{section.emoji}</span>
-            <h3 className="text-lg md:text-xl font-bold">{section.label}</h3>
+      {genreSections.map((section, sIdx) => (
+        <section key={section.genreId} className="mb-8 md:mb-10 animate-fade-up" style={{ animationDelay: `${160 + sIdx * 60}ms` }}>
+          <div className="flex items-center gap-2 mb-3 md:mb-4">
+            <span className="text-xl">{section.emoji}</span>
+            <h3 className="text-xl md:text-2xl font-bold flex-1">{section.label}</h3>
+            {section.tracks.length > 0 && (
+              <button
+                onClick={() => handlePlayFromSection(section.tracks[0], section.tracks)}
+                className="flex items-center gap-1.5 h-8 px-3.5 rounded-full bg-accent text-white text-xs font-semibold hover:bg-accent-hover transition-colors cursor-pointer"
+              >
+                <PlayIcon size={12} />
+                Reproducir
+              </button>
+            )}
           </div>
 
           {section.isLoading ? (
-            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8 gap-3">
+            <Carousel>
               {[...Array(6)].map((_, i) => (
-                <div key={i} className="animate-pulse">
-                  <div className="aspect-square bg-surface rounded-lg mb-1.5" />
-                  <div className="h-3 bg-surface rounded w-3/4 mb-1" />
-                  <div className="h-2.5 bg-surface rounded w-1/2" />
+                <div key={i} className="flex-shrink-0 w-36 md:w-44">
+                  <div className="skeleton aspect-square rounded-2xl mb-2" />
+                  <div className="skeleton h-3 rounded w-3/4 mb-1.5" />
+                  <div className="skeleton h-2.5 rounded w-1/2" />
                 </div>
               ))}
-            </div>
+            </Carousel>
           ) : section.tracks.length > 0 ? (
-            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8 gap-3">
+            <Carousel>
               {section.tracks.map((item) => {
-                const isPlaying = currentTrackId === item.ID;
+                const active = currentTrackId === item.ID;
                 return (
-                  <button
-                    key={item.ID}
-                    onClick={() =>
-                      handlePlayFromSection(item, section.tracks)
-                    }
-                    className="group cursor-pointer text-left"
-                  >
-                    {/* Carátula tipo álbum */}
-                    <div className="aspect-square bg-surface rounded-lg mb-1.5 overflow-hidden relative shadow-sm hover:shadow-md transition-shadow">
-                      <img
-                        src={item.thumbnail_src}
-                        alt={item.title}
-                        className="w-full h-full object-cover"
-                        loading="lazy"
-                      />
-                      {/* Duración badge */}
-                      <span className="absolute top-1 right-1 bg-black/60 backdrop-blur-sm text-white text-[9px] font-medium px-1 py-px rounded">
-                        {item.duration_text}
-                      </span>
-                      {/* Play overlay */}
-                      <div
-                        className={`absolute inset-0 flex items-end justify-end p-1.5 transition-opacity ${
-                          isPlaying
-                            ? "opacity-100"
-                            : "opacity-0 group-hover:opacity-100"
-                        }`}
-                      >
-                        <div className="w-8 h-8 rounded-full bg-accent flex items-center justify-center shadow-lg shadow-accent/30 translate-y-1 group-hover:translate-y-0 transition-transform">
-                          {isPlaying ? (
-                            <EqualizerIcon />
-                          ) : (
-                            <svg
-                              width="13"
-                              height="13"
-                              viewBox="0 0 24 24"
-                              fill="#fff"
-                            >
-                              <polygon points="7,3 21,12 7,21" />
-                            </svg>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                    {/* Info */}
-                    <p
-                      className={`text-[11px] font-semibold leading-tight line-clamp-2 mb-0.5 ${
-                        isPlaying ? "text-accent" : "text-foreground"
-                      }`}
-                    >
-                      {item.title}
-                    </p>
-                    <p className="text-[10px] text-text-secondary truncate">
-                      {item.uploader.username}
-                      {item.uploader.verified && (
-                        <svg
-                          width="10"
-                          height="10"
-                          viewBox="0 0 24 24"
-                          fill="var(--klarinet-accent)"
-                          className="inline-block ml-0.5 -mt-0.5"
-                        >
-                          <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z" />
-                        </svg>
-                      )}
-                    </p>
-                  </button>
+                  <div key={item.ID} className="flex-shrink-0 w-36 md:w-44 snap-start">
+                    <TrackCard
+                      id={item.ID}
+                      thumbnail={item.thumbnail_src}
+                      title={item.title}
+                      subtitle={item.uploader.username}
+                      badge={item.duration_text}
+                      active={active}
+                      playing={active && playerIsPlaying}
+                      onClick={() => handlePlayFromSection(item, section.tracks)}
+                    />
+                  </div>
                 );
               })}
-            </div>
+            </Carousel>
           ) : (
-            <p className="text-text-tertiary text-sm">
-              No se encontraron resultados para este género.
-            </p>
+            <p className="text-text-tertiary text-sm">No pudimos cargar canciones de este género. Intenta más tarde.</p>
           )}
         </section>
       ))}
 
-      {/* Estado vacío si no hay géneros y no hay historial */}
-      {userGenres.length === 0 && recentlyPlayed.length === 0 && (
-        <section className="text-center py-16">
-          <svg
-            width="48"
-            height="48"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="var(--klarinet-text-tertiary)"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="mx-auto mb-4 opacity-50"
-          >
-            <path d="M9 18V5l12-2v13" />
-            <circle cx="6" cy="18" r="3" />
-            <circle cx="18" cy="16" r="3" />
-          </svg>
-          <p className="text-text-secondary text-lg mb-1">
-            Selecciona tus géneros favoritos
-          </p>
-          <p className="text-text-tertiary text-sm">
-            Usa los chips de arriba para personalizar tu home
-          </p>
+      {/* Estado vacío si no hay géneros */}
+      {userGenres.length === 0 && (
+        <section className="text-center py-12">
+          <p className="text-text-secondary text-lg mb-1">Activa algunos géneros</p>
+          <p className="text-text-tertiary text-sm">Usa los chips de arriba para llenar tu inicio de música</p>
         </section>
       )}
     </div>
   );
 }
 
-function EqualizerIcon() {
+function Carousel({ children }: { children: React.ReactNode }) {
   return (
-    <svg width="16" height="16" viewBox="0 0 16 16" fill="#fff">
-      <rect x="1" y="8" width="3" height="6" rx="0.5">
-        <animate
-          attributeName="height"
-          values="6;10;6"
-          dur="0.8s"
-          repeatCount="indefinite"
-        />
-        <animate
-          attributeName="y"
-          values="8;4;8"
-          dur="0.8s"
-          repeatCount="indefinite"
-        />
-      </rect>
-      <rect x="6" y="4" width="3" height="10" rx="0.5">
-        <animate
-          attributeName="height"
-          values="10;6;10"
-          dur="0.6s"
-          repeatCount="indefinite"
-        />
-        <animate
-          attributeName="y"
-          values="4;8;4"
-          dur="0.6s"
-          repeatCount="indefinite"
-        />
-      </rect>
-      <rect x="11" y="6" width="3" height="8" rx="0.5">
-        <animate
-          attributeName="height"
-          values="8;12;8"
-          dur="0.7s"
-          repeatCount="indefinite"
-        />
-        <animate
-          attributeName="y"
-          values="6;2;6"
-          dur="0.7s"
-          repeatCount="indefinite"
-        />
-      </rect>
-    </svg>
+    <div className="overflow-x-auto overflow-y-hidden scrollbar-thin -mx-4 px-4 md:-mx-8 md:px-8 snap-x snap-mandatory scroll-px-4 md:scroll-px-8">
+      <div className="flex gap-3 md:gap-4 pb-2 w-max">{children}</div>
+    </div>
+  );
+}
+
+function TrackCard({
+  id,
+  thumbnail,
+  title,
+  subtitle,
+  badge,
+  active,
+  playing,
+  onClick,
+}: {
+  id: string;
+  thumbnail: string;
+  title: string;
+  subtitle: string;
+  badge?: string;
+  active: boolean;
+  playing: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button onClick={onClick} className="group w-full text-left cursor-pointer card-lift">
+      <div className="relative aspect-square rounded-2xl overflow-hidden mb-2 shadow-md group-hover:shadow-xl transition-shadow">
+        <Artwork id={id} fallback={thumbnail} alt={title} className="w-full h-full" imgClassName="transition-transform duration-500 group-hover:scale-105" />
+        {badge && (
+          <span className="absolute top-1.5 left-1.5 bg-black/55 backdrop-blur-sm text-white text-[10px] font-medium px-1.5 py-0.5 rounded-md">{badge}</span>
+        )}
+        <span
+          className={`absolute right-2 bottom-2 w-10 h-10 rounded-full bg-accent text-white flex items-center justify-center glow-accent transition-all ${
+            active ? "opacity-100 translate-y-0" : "opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0"
+          }`}
+        >
+          {active ? <Equalizer playing={playing} /> : <PlayIcon size={16} className="ml-0.5" />}
+        </span>
+      </div>
+      <p className={`text-[13px] font-semibold leading-snug line-clamp-2 ${active ? "text-accent" : "text-foreground"}`}>{cleanTitle(title)}</p>
+      <p className="text-xs text-text-secondary truncate mt-0.5">{subtitle}</p>
+    </button>
   );
 }

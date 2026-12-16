@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useEffect, useRef } from "react";
+import { useState, useCallback, useEffect, useRef, useMemo } from "react";
 import Sidebar from "./components/Sidebar";
 import MainContent from "./components/MainContent";
 import Player from "./components/Player";
@@ -13,6 +13,11 @@ import PlaylistView from "./components/PlaylistView";
 import CreatePlaylistModal from "./components/CreatePlaylistModal";
 import AddToPlaylistModal from "./components/AddToPlaylistModal";
 import SaveQueueAsPlaylistModal from "./components/SaveQueueAsPlaylistModal";
+import LibraryView from "./components/LibraryView";
+import type { QuickStart } from "./components/CarMode";
+import { GENRES } from "./components/GenreOnboarding";
+import { resultToTrack, shuffled, cleanTitle } from "./lib/track";
+import { fetchGenreTracks } from "./lib/genre";
 import { useTheme } from "./components/ThemeToggle";
 import { useAccentColor } from "./components/SettingsView";
 import type { Track } from "./components/Player";
@@ -20,17 +25,28 @@ import type { SearchResultItem } from "./types/api";
 import type { Playlist } from "./components/AddToPlaylistModal";
 
 const MAX_HISTORY = 50;
-const currentVersion = "1.0.1";
+const currentVersion = "1.1.0";
 
 function searchResultsToTracks(results: SearchResultItem[]): Track[] {
-  return results.map((item) => ({
-    title: item.title,
-    artist: item.uploader.username,
-    thumbnail: item.thumbnail_src,
-    duration: item.duration,
-    url: item.url,
-    id: item.ID,
-  }));
+  return results.map(resultToTrack);
+}
+
+/** Géneros y tags del usuario con su etiqueta legible (para accesos del modo auto). */
+function loadUserGenreLabels(): { id: string; label: string; emoji: string }[] {
+  try {
+    const ids: string[] = JSON.parse(localStorage.getItem("klarinet-preferences") || "[]");
+    const custom: { id: string; label: string }[] = JSON.parse(localStorage.getItem("klarinet-custom-tags") || "[]");
+    return ids
+      .map((id) => {
+        const g = GENRES.find((x) => x.id === id);
+        if (g) return { id, label: g.label, emoji: g.emoji };
+        const c = custom.find((x) => x.id === id);
+        return c ? { id, label: c.label, emoji: "🏷️" } : null;
+      })
+      .filter((x): x is { id: string; label: string; emoji: string } => x !== null);
+  } catch {
+    return [];
+  }
 }
 
 function loadHistory(): Track[] {
@@ -115,6 +131,8 @@ export default function Home() {
   const [showSaveQueueModal, setShowSaveQueueModal] = useState(false);
   const [queueForPlaylist, setQueueForPlaylist] = useState<Track[]>([]);
   const [navVisible, setNavVisible] = useState(true);
+  const [carMode, setCarMode] = useState(false);
+  const [isPlaying, setIsPlaying] = useState(false);
 
   // Ref para evitar duplicar el guardado de historial
   const lastHistoryTrackId = useRef<string | null>(null);
@@ -123,6 +141,8 @@ export default function Home() {
   const relatedFetchedRef = useRef(false);
   // Ref para indicar que la siguiente canción exitosa debe disparar el fetch de similares
   const needsRelatedFetchRef = useRef(false);
+  // Evita peticiones duplicadas de similares
+  const relatedInFlightRef = useRef(false);
 
   // Auto-ocultar nav mobile tras 5s de inactividad, mostrar al interactuar
   useEffect(() => {
@@ -286,7 +306,8 @@ export default function Home() {
   }, []);
 
   const fetchRelated = useCallback((track: Track) => {
-    if (isLoadingRelated) return;
+    if (relatedInFlightRef.current) return;
+    relatedInFlightRef.current = true;
     relatedFetchedRef.current = true;
     setIsLoadingRelated(true);
     fetch("/api/related", {
@@ -298,7 +319,9 @@ export default function Home() {
       .then((data) => {
         if (Array.isArray(data.results) && data.results.length > 0) {
           const related = data.results as SearchResultItem[];
+          // Solo extender la lista de resultados si la canción salió de la búsqueda
           setSearchResults((prev) => {
+            if (!prev.some((r) => r.ID === track.id)) return prev;
             const ids = new Set(prev.map((r) => r.ID));
             const fresh = related.filter((r) => !ids.has(r.ID));
             return [...prev, ...fresh];
@@ -311,20 +334,22 @@ export default function Home() {
         }
       })
       .catch(() => {})
-      .finally(() => setIsLoadingRelated(false));
-  }, [isLoadingRelated, searchQuery]);
+      .finally(() => {
+        relatedInFlightRef.current = false;
+        setIsLoadingRelated(false);
+      });
+  }, [searchQuery]);
 
   const handlePlayTrack = useCallback((track: Track) => {
     setCurrentTrack(track);
     setQueue(searchResultsToTracks(searchResults));
 
+    // Búsqueda de una canción concreta: armar una playlist de similares a partir de ella.
+    // (Cuando se llega al final de cualquier lista, el reproductor pide similares por su cuenta.)
+    if (!isSongSearch || relatedFetchedRef.current) return;
+
     const isLastInList = searchResults[searchResults.length - 1]?.ID === track.id;
-    const shouldFetch = isLastInList || (isSongSearch && !relatedFetchedRef.current);
-
-    if (!shouldFetch) return;
-
-    // Solo limpiar la lista en la primera vez Y cuando NO es la última canción
-    if (!relatedFetchedRef.current && !isLastInList) {
+    if (!isLastInList) {
       const asResult = searchResults.find((r) => r.ID === track.id);
       if (asResult) setSearchResults([asResult]);
     }
@@ -351,14 +376,74 @@ export default function Home() {
 
   const handleTrackChange = useCallback((track: Track) => {
     setCurrentTrack(track);
-    // Si el reproductor llegó automáticamente a la última canción, buscar más similares
-    setQueue((prev) => {
-      if (prev[prev.length - 1]?.id === track.id) {
-        fetchRelated(track);
-      }
-      return prev;
-    });
-  }, [fetchRelated]);
+  }, []);
+
+  const playList = useCallback((track: Track, list: Track[]) => {
+    setCurrentTrack(track);
+    setQueue(list);
+  }, []);
+
+  /** Arranca una "radio" de un género (accesos rápidos del modo auto). */
+  const startRadio = useCallback(async (genreLabel: string) => {
+    const results = await fetchGenreTracks(genreLabel, 20);
+    if (results.length > 0) {
+      const tracks = shuffled(searchResultsToTracks(results));
+      playList(tracks[0], tracks);
+    }
+  }, [playList]);
+
+  const carQuickStarts = useMemo<QuickStart[]>(() => {
+    if (!carMode) return [];
+    const qs: QuickStart[] = [];
+    if (recentlyPlayed.length > 0) {
+      qs.push({
+        id: "recent",
+        emoji: "🕘",
+        label: "Seguir escuchando",
+        sublabel: cleanTitle(recentlyPlayed[0].title),
+        onStart: () => playList(recentlyPlayed[0], recentlyPlayed),
+      });
+    }
+    if (favoriteTracks.length > 0) {
+      qs.push({
+        id: "favorites",
+        emoji: "❤️",
+        label: "Mis favoritos",
+        sublabel: `${favoriteTracks.length} canciones · aleatorio`,
+        onStart: () => {
+          const list = shuffled(favoriteTracks);
+          playList(list[0], list);
+        },
+      });
+    }
+    playlists
+      .filter((pl) => pl.tracks.length > 0)
+      .slice(0, 4)
+      .forEach((pl) =>
+        qs.push({
+          id: `pl-${pl.id}`,
+          emoji: "🎶",
+          label: pl.name,
+          sublabel: `${pl.tracks.length} canciones`,
+          onStart: () => {
+            const list = shuffled(pl.tracks);
+            playList(list[0], list);
+          },
+        })
+      );
+    loadUserGenreLabels()
+      .slice(0, 6)
+      .forEach((g) =>
+        qs.push({
+          id: `genre-${g.id}`,
+          emoji: g.emoji,
+          label: `Radio ${g.label}`,
+          sublabel: "Mezcla para el camino",
+          onStart: () => startRadio(g.label),
+        })
+      );
+    return qs;
+  }, [carMode, recentlyPlayed, favoriteTracks, playlists, playList, startRadio]);
 
   const handleOnboardingComplete = useCallback((genres: string[]) => {
     setShowOnboarding(false);
@@ -494,12 +579,17 @@ export default function Home() {
         );
       case "library":
         return (
-          <div>
-            <h2 className="text-2xl font-bold mb-6">Tu Biblioteca</h2>
-            <p className="text-text-secondary">
-              Tu biblioteca está vacía. Busca artistas y canciones para agregarlas.
-            </p>
-          </div>
+          <LibraryView
+            playlists={playlists}
+            favorites={favoriteTracks}
+            recentlyPlayed={recentlyPlayed}
+            currentTrackId={currentTrack?.id ?? null}
+            isPlaying={isPlaying}
+            onSelectPlaylist={handleSelectPlaylist}
+            onCreatePlaylist={() => setShowCreatePlaylistModal(true)}
+            onOpenFavorites={() => setActiveSection("favorites")}
+            onPlay={playList}
+          />
         );
       case "favorites":
         return (
@@ -554,6 +644,8 @@ export default function Home() {
             currentTrackId={currentTrack?.id ?? null}
             recentlyPlayed={recentlyPlayed}
             onRemoveFromHistory={handleRemoveFromHistory}
+            isPlaying={isPlaying}
+            onOpenCarMode={() => setCarMode(true)}
           />
         );
     }
@@ -578,10 +670,24 @@ export default function Home() {
         onSelectPlaylist={handleSelectPlaylist}
         navVisible={navVisible}
       />
-      <MainContent onSearch={handleSearch} themeMode={themeMode} onThemeToggle={toggleTheme}>
+      <MainContent onSearch={handleSearch} themeMode={themeMode} onThemeToggle={toggleTheme} onOpenCarMode={() => setCarMode(true)}>
         {renderContent()}
       </MainContent>
-      <Player currentTrack={currentTrack} queue={queue} onTrackChange={handleTrackChange} onTrackError={handleTrackError} onTrackReady={handleTrackReady} favoriteTracks={favoriteTracks} onToggleFavorite={handleToggleFavorite} navVisible={navVisible} />
+      <Player
+        currentTrack={currentTrack}
+        queue={queue}
+        onTrackChange={handleTrackChange}
+        onTrackError={handleTrackError}
+        onTrackReady={handleTrackReady}
+        onReachEnd={fetchRelated}
+        onPlayingChange={setIsPlaying}
+        favoriteTracks={favoriteTracks}
+        onToggleFavorite={handleToggleFavorite}
+        navVisible={navVisible}
+        carMode={carMode}
+        onCarModeChange={setCarMode}
+        carQuickStarts={carQuickStarts}
+      />
 
       {/* Playlist Modals */}
       <CreatePlaylistModal

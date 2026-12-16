@@ -3,6 +3,8 @@
 import { useState, useEffect, useRef, useCallback, type FormEvent } from "react";
 import type { SearchResultItem } from "../types/api";
 import type { Track } from "./Player";
+import Artwork from "./Artwork";
+import { Logo } from "./icons";
 
 const FALLBACK_SUGGESTIONS = [
   "Bad Bunny", "Taylor Swift", "The Weeknd", "Peso Pluma",
@@ -89,7 +91,7 @@ export default function SearchResults({
             <polyline points="15 18 9 12 15 6" />
           </svg>
         </button>
-        <h2 className="text-2xl font-bold flex-1 min-w-0 truncate">
+        <h2 className="text-2xl md:text-3xl font-bold tracking-tight flex-1 min-w-0 truncate">
           Resultados para &ldquo;{query}&rdquo;
         </h2>
         {!isLoading && results.length > 0 && (
@@ -154,7 +156,7 @@ export default function SearchResults({
         <div className="space-y-1">
 
           {/* Header de la tabla */}
-          <div className="hidden md:grid grid-cols-[40px_36px_36px_120px_100px_80px] gap-4 px-4 py-2 text-xs text-text-tertiary uppercase tracking-wider border-b border-border mb-2">
+          <div className="hidden md:grid grid-cols-[40px_32px_32px_minmax(0,1fr)_minmax(0,200px)_120px] gap-4 px-4 py-2 text-xs text-text-tertiary uppercase tracking-wider border-b border-border mb-2">
             <span>#</span>
             <span></span>
             <span></span>
@@ -171,7 +173,7 @@ export default function SearchResults({
               <div key={item.ID} className="relative">
                 <button
                   onClick={() => handlePlay(item)}
-                  className={`w-full grid grid-cols-[auto_36px] md:grid-cols-[40px_36px_36px_120px_100px_80px] gap-2 md:gap-4 px-3 md:px-4 py-2 md:py-2.5 rounded-lg text-left transition-colors group cursor-pointer ${
+                  className={`w-full grid grid-cols-[auto_36px] md:grid-cols-[40px_32px_32px_minmax(0,1fr)_minmax(0,200px)_120px] gap-2 md:gap-4 px-3 md:px-4 py-2 md:py-2.5 rounded-lg text-left transition-colors group cursor-pointer ${
                     isCurrentTrack ? "bg-accent/15 text-accent" : "hover:bg-hover"
                   }`}
                 >
@@ -215,9 +217,7 @@ export default function SearchResults({
 
                   {/* Thumbnail + Título */}
                   <span className="flex items-center gap-2 md:gap-3 min-w-0">
-                    <span className="w-11 h-11 md:w-10 md:h-10 rounded bg-surface overflow-hidden flex-shrink-0">
-                      <img src={item.thumbnail_src} alt={item.title} className="w-full h-full object-cover" />
-                    </span>
+                    <Artwork id={item.ID} fallback={item.thumbnail_src} alt={item.title} className="w-12 h-12 md:w-11 md:h-11 rounded-lg flex-shrink-0 shadow-sm" />
                     <span className="min-w-0 flex-1">
                       <span className={`block text-sm font-medium truncate ${isCurrentTrack ? "text-accent" : "text-foreground"}`}>
                         {item.title}
@@ -367,9 +367,7 @@ function SearchLanding({ onSearch, recentlyPlayed }: { onSearch: (q: string) => 
     <div className="flex flex-col items-center justify-center min-h-[60vh] px-4 -mt-4 md:-mt-8">
       {/* Logo */}
       <div className="flex items-center gap-3 mb-8 md:mb-10 select-none">
-        <div className="w-14 h-14 md:w-16 md:h-16 bg-accent rounded-2xl flex items-center justify-center shadow-lg shadow-accent/20">
-          <span className="text-white font-bold text-2xl md:text-3xl">K</span>
-        </div>
+        <Logo size={60} />
         <div>
           <h1 className="text-3xl md:text-4xl font-bold tracking-tight">Klarinet</h1>
           <p className="text-text-tertiary text-xs md:text-sm -mt-0.5">Busca tu música favorita</p>

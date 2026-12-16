@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 
 /** Temas predeterminados con nombre + color accent + hover */
 const PRESET_THEMES = [
@@ -35,16 +35,9 @@ export function applyAccentColor(accent: string, hover: string) {
 }
 
 export function useAccentColor() {
-  const [accent, setAccent] = useState(DEFAULT_ACCENT);
-  const [accentHover, setAccentHover] = useState(DEFAULT_ACCENT_HOVER);
-
-  useEffect(() => {
-    const stored = getStoredAccent();
-    const storedHover = getStoredAccentHover();
-    setAccent(stored);
-    setAccentHover(storedHover);
-    applyAccentColor(stored, storedHover);
-  }, []);
+  // El script inline de layout.tsx ya aplicó el color guardado antes del primer pintado
+  const [accent, setAccent] = useState(getStoredAccent);
+  const [accentHover, setAccentHover] = useState(getStoredAccentHover);
 
   const setColor = (newAccent: string, newHover: string) => {
     setAccent(newAccent);
@@ -268,7 +261,7 @@ export default function SettingsView({
 
       {/* Versión */}
       <p className="text-text-tertiary text-xs text-center">
-        Klarinet v1.0.1 — Hecho con ❤️
+        Klarinet v1.1.0 — Hecho con ❤️
       </p>
     </div>
   );

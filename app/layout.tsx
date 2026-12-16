@@ -18,7 +18,10 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   viewportFit: "cover",
-  themeColor: "#fc3c44",
+  themeColor: [
+    { media: "(prefers-color-scheme: dark)", color: "#0a0a0a" },
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+  ],
 };
 
 export const metadata: Metadata = {
@@ -52,7 +55,7 @@ export default function RootLayout({
         {/* Aplica el tema guardado antes del primer render para evitar flash */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var t=localStorage.getItem('klarinet-theme');if(t)document.documentElement.setAttribute('data-theme',t);var a=localStorage.getItem('klarinet-accent');var h=localStorage.getItem('klarinet-accent-hover');if(a)document.documentElement.style.setProperty('--klarinet-accent',a);if(h)document.documentElement.style.setProperty('--klarinet-accent-hover',h);}catch(e){}})();`,
+            __html: `(function(){try{var t=localStorage.getItem('klarinet-theme');if(t!=='light'&&t!=='dark')t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);var a=localStorage.getItem('klarinet-accent');var h=localStorage.getItem('klarinet-accent-hover');if(a)document.documentElement.style.setProperty('--klarinet-accent',a);if(h)document.documentElement.style.setProperty('--klarinet-accent-hover',h);}catch(e){}})();`,
           }}
         />
       </head>

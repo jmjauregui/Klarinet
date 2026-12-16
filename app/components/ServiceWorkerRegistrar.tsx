@@ -7,6 +7,13 @@ export default function ServiceWorkerRegistrar() {
     if (typeof window === "undefined") return;
     if (!("serviceWorker" in navigator)) return;
 
+    // En desarrollo el SW cachearía los chunks de Next y serviría código viejo
+    if (process.env.NODE_ENV !== "production") {
+      navigator.serviceWorker.getRegistrations().then((regs) => regs.forEach((r) => r.unregister()));
+      caches?.keys().then((keys) => keys.forEach((k) => caches.delete(k)));
+      return;
+    }
+
     // Registrar el SW después de que la página cargue
     window.addEventListener("load", registerSW);
     // En caso de que 'load' ya haya disparado

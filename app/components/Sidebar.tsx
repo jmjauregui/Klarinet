@@ -1,8 +1,10 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useRef } from "react";
 import type { Track } from "./Player";
 import type { Playlist } from "./AddToPlaylistModal";
+import { Logo } from "./icons";
+import { Mosaic } from "./LibraryView";
 
 const navItems = [
   { label: "Inicio", icon: HomeIcon, id: "home" },
@@ -77,10 +79,8 @@ export default function Sidebar({ activeSection, onNavigate, currentTrack, playl
         <div className="relative z-10 flex flex-col h-full backdrop-blur-xl bg-sidebar/60">
           {/* Logo */}
           <div className="px-6 py-5 flex items-center gap-3">
-          <div className="w-8 h-8 bg-accent rounded-lg flex items-center justify-center">
-            <span className="text-white font-bold text-sm">K</span>
-          </div>
-          <h1 className="text-lg font-semibold tracking-tight">Klarinet</h1>
+          <Logo size={34} />
+          <h1 className="text-xl font-bold tracking-tight">Klarinet</h1>
           </div>
 
           {/* Navegación principal */}
@@ -139,9 +139,7 @@ export default function Sidebar({ activeSection, onNavigate, currentTrack, playl
                         : "text-text-secondary hover:bg-hover hover:text-foreground"
                     }`}
                   >
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--klarinet-accent)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">
-                      <path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" />
-                    </svg>
+                    <Mosaic tracks={pl.tracks} className="w-8 h-8 rounded-md overflow-hidden shrink-0" />
                     <span className="truncate">{pl.name}</span>
                     <span className="ml-auto text-xs text-text-tertiary shrink-0">{pl.tracks.length}</span>
                   </button>
@@ -209,7 +207,8 @@ export default function Sidebar({ activeSection, onNavigate, currentTrack, playl
       </aside>
 
       {/* ===== Mobile bottom tab bar (<768px) ===== */}
-      <nav className={`md:hidden fixed bottom-0 left-0 right-0 h-[var(--bottom-nav-height)] bg-sidebar border-t border-border z-30 flex items-center justify-around px-2 safe-area-pb transition-transform duration-300 ${navVisible ? "translate-y-0" : "translate-y-full"}`}>
+      <nav className={`md:hidden fixed bottom-0 left-0 right-0 z-30 bg-sidebar/80 backdrop-blur-2xl border-t border-border/60 safe-area-pb transition-transform duration-300 ${navVisible ? "translate-y-0" : "translate-y-full"}`}>
+        <div className="h-[var(--bottom-nav-height)] flex items-center justify-around px-2">
         {navItems.map((item) => {
           const isActive = activeSection === item.id;
           return (
@@ -234,13 +233,14 @@ export default function Sidebar({ activeSection, onNavigate, currentTrack, playl
           <DotsIcon />
           <span className="text-[10px] font-medium leading-tight">Más</span>
         </button>
+        </div>
       </nav>
 
       {/* Mini-menú 3 puntos */}
       {showMoreMenu && (
         <div className="md:hidden fixed inset-0 z-50" onClick={closeMoreMenu}>
           <div
-            className="absolute bottom-[var(--bottom-nav-height)] right-2 w-52 bg-player border border-border rounded-xl shadow-2xl overflow-hidden"
+            className="absolute right-2 w-56 bg-player/95 backdrop-blur-2xl border border-border rounded-2xl shadow-2xl overflow-hidden animate-fade-up" style={{ bottom: "calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px) + 8px)" }}
             onClick={(e) => e.stopPropagation()}
           >
             <button

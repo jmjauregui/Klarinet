@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Logo } from "./icons";
 
 const GENRES = [
   { id: "pop", label: "Pop", emoji: "🎤", color: "#e11d48" },
@@ -48,66 +49,70 @@ export default function GenreOnboarding({ onComplete }: GenreOnboardingProps) {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background px-4 py-10">
-      <div className="w-full max-w-lg text-center">
-        {/* Logo */}
-        <div className="inline-flex items-center justify-center w-16 h-16 bg-accent rounded-2xl mb-6">
-          <span className="text-white font-bold text-2xl">K</span>
+    <div className="relative min-h-screen min-h-dvh overflow-y-auto overflow-x-hidden bg-background px-4 py-12 flex" style={{ height: "100dvh" }}>
+      {/* Orbes de color animados */}
+      <div className="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden>
+        <div className="onboard-orb" style={{ "--orb": "var(--klarinet-accent)", top: "-10%", left: "-15%" } as React.CSSProperties} />
+        <div className="onboard-orb" style={{ "--orb": "#7c3aed", bottom: "-15%", right: "-10%", animationDelay: "-6s" } as React.CSSProperties} />
+        <div className="onboard-orb" style={{ "--orb": "#0891b2", top: "40%", left: "55%", animationDelay: "-12s", width: "30vmax", height: "30vmax" } as React.CSSProperties} />
+      </div>
+
+      <div className="relative w-full max-w-2xl text-center m-auto">
+        <div className="animate-fade-up">
+          <Logo size={72} className="mb-6" />
+          <h1 className="text-4xl md:text-5xl font-extrabold tracking-tight mb-3">
+            Bienvenido a <span className="text-gradient">Klarinet</span>
+          </h1>
+          <p className="text-text-secondary text-base md:text-lg mb-10 max-w-md mx-auto">
+            Elige lo que te mueve y armamos tu inicio con música para ti.
+          </p>
         </div>
 
-        <h1 className="text-2xl md:text-3xl font-bold mb-2">
-          Bienvenido a Klarinet
-        </h1>
-        <p className="text-text-secondary text-sm md:text-base mb-8">
-          Selecciona los géneros que más te gustan para personalizar tu
-          experiencia musical.
-        </p>
-
-        {/* Grid de géneros */}
-        <div className="flex flex-wrap justify-center gap-2.5 mb-10">
-          {GENRES.map((genre) => {
+        {/* Géneros */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-10">
+          {GENRES.map((genre, i) => {
             const isSelected = selected.has(genre.id);
             return (
               <button
                 key={genre.id}
                 onClick={() => toggle(genre.id)}
-                className={`flex items-center gap-2 px-4 py-2.5 rounded-full text-sm font-medium transition-all cursor-pointer border-2 ${
-                  isSelected
-                    ? "border-accent bg-accent/10 text-accent scale-105 shadow-sm"
-                    : "border-border bg-surface/50 text-text-secondary hover:border-text-tertiary hover:bg-hover"
+                aria-pressed={isSelected}
+                className={`animate-fade-up relative h-20 rounded-2xl px-4 flex items-center gap-3 text-left font-semibold cursor-pointer transition-all duration-300 overflow-hidden border ${
+                  isSelected ? "text-white scale-[1.03] border-transparent shadow-xl" : "bg-surface/70 backdrop-blur border-border hover:bg-hover text-foreground"
                 }`}
+                style={{
+                  animationDelay: `${120 + i * 30}ms`,
+                  ...(isSelected
+                    ? { background: `linear-gradient(135deg, ${genre.color}, color-mix(in srgb, ${genre.color} 55%, #000))`, boxShadow: `0 12px 30px -10px ${genre.color}` }
+                    : {}),
+                }}
               >
-                <span className="text-base">{genre.emoji}</span>
-                {genre.label}
+                <span className="text-2xl">{genre.emoji}</span>
+                <span className="text-sm md:text-base leading-tight">{genre.label}</span>
                 {isSelected && (
-                  <svg
-                    width="14"
-                    height="14"
-                    viewBox="0 0 24 24"
-                    fill="currentColor"
-                    className="ml-0.5"
-                  >
-                    <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z" />
-                  </svg>
+                  <span className="absolute top-2 right-2 w-5 h-5 rounded-full bg-white/90 text-black flex items-center justify-center animate-pop">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+                      <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z" />
+                    </svg>
+                  </span>
                 )}
               </button>
             );
           })}
         </div>
 
-        {/* Botón continuar */}
         <button
           onClick={handleContinue}
           disabled={selected.size < 1}
-          className={`w-full max-w-xs mx-auto py-3 px-8 rounded-full font-semibold text-sm transition-all cursor-pointer ${
+          className={`w-full max-w-sm mx-auto py-4 px-8 rounded-full font-bold text-base transition-all cursor-pointer ${
             selected.size >= 1
-              ? "bg-accent text-white hover:bg-accent-hover shadow-lg shadow-accent/25"
+              ? "bg-accent text-white hover:bg-accent-hover glow-accent hover:scale-[1.02] active:scale-[0.98]"
               : "bg-surface text-text-tertiary cursor-not-allowed"
           }`}
         >
           {selected.size === 0
             ? "Selecciona al menos 1 género"
-            : `Continuar con ${selected.size} género${selected.size > 1 ? "s" : ""}`}
+            : `Empezar a escuchar · ${selected.size} género${selected.size > 1 ? "s" : ""}`}
         </button>
       </div>
     </div>

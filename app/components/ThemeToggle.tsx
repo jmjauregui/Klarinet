@@ -1,12 +1,14 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 
 type ThemeMode = "light" | "dark";
 
 function getStoredTheme(): ThemeMode {
-  if (typeof window === "undefined") return "light";
-  return (localStorage.getItem("klarinet-theme") as ThemeMode) || "light";
+  if (typeof window === "undefined") return "dark";
+  const stored = localStorage.getItem("klarinet-theme");
+  if (stored === "light" || stored === "dark") return stored;
+  return window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
 }
 
 function applyTheme(mode: ThemeMode) {
@@ -15,13 +17,8 @@ function applyTheme(mode: ThemeMode) {
 }
 
 export function useTheme() {
-  const [mode, setMode] = useState<ThemeMode>("light");
-
-  useEffect(() => {
-    const stored = getStoredTheme();
-    setMode(stored);
-    applyTheme(stored);
-  }, []);
+  // El script inline de layout.tsx ya aplicó el tema antes del primer pintado
+  const [mode, setMode] = useState<ThemeMode>(getStoredTheme);
 
   const toggle = () => {
     const next: ThemeMode = mode === "light" ? "dark" : "light";
@@ -35,35 +32,19 @@ export function useTheme() {
 interface ThemeToggleProps {
   mode: ThemeMode;
   onToggle: () => void;
-  /** Variante compacta para mobile header */
-  compact?: boolean;
 }
 
-export default function ThemeToggle({ mode, onToggle, compact }: ThemeToggleProps) {
+export default function ThemeToggle({ mode, onToggle }: ThemeToggleProps) {
   const isDark = mode === "dark";
-
-  if (compact) {
-    return (
-      <button
-        onClick={onToggle}
-        className="flex items-center justify-center w-9 h-9 rounded-full bg-input hover:bg-hover transition-colors cursor-pointer"
-        title={isDark ? "Cambiar a tema claro" : "Cambiar a tema oscuro"}
-        aria-label={isDark ? "Cambiar a tema claro" : "Cambiar a tema oscuro"}
-      >
-        {isDark ? <SunIcon /> : <MoonIcon />}
-      </button>
-    );
-  }
 
   return (
     <button
       onClick={onToggle}
-      className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs text-text-secondary hover:text-foreground hover:bg-hover/50 transition-colors cursor-pointer"
+      className="flex items-center justify-center w-9 h-9 rounded-full bg-input hover:bg-hover transition-colors cursor-pointer"
       title={isDark ? "Cambiar a tema claro" : "Cambiar a tema oscuro"}
       aria-label={isDark ? "Cambiar a tema claro" : "Cambiar a tema oscuro"}
     >
       {isDark ? <SunIcon /> : <MoonIcon />}
-      <span>{isDark ? "Tema claro" : "Tema oscuro"}</span>
     </button>
   );
 }
