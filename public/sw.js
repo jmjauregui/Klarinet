@@ -1,7 +1,7 @@
 /// <reference lib="webworker" />
 
-const CACHE_NAME = "klarinet-cache-v2";
-const STATIC_CACHE_NAME = "klarinet-static-v2";
+const CACHE_NAME = "klarinet-cache-v3";
+const STATIC_CACHE_NAME = "klarinet-static-v3";
 
 // Recursos estáticos que se cachean durante la instalación
 const PRECACHE_URLS = [

@@ -1,14 +1,23 @@
 {
   "name": "Klarinet — Reproductor de Música",
   "short_name": "Klarinet",
-  "description": "Reproductor proxy de YouTube para escuchar música en streaming",
+  "description": "Tu música en streaming, con un inicio, un color y una pantalla de bienvenida hechos a tu medida",
   "start_url": "/",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#ffffff",
-  "theme_color": "#fc3c44",
-  "categories": ["music", "entertainment"],
+  "background_color": "#0a0a0a",
+  "theme_color": "#0a0a0a",
+  "categories": [
+    "music",
+    "entertainment"
+  ],
   "icons": [
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
     {
       "src": "/icons/icon-72x72.png",
       "sizes": "72x72",
@@ -68,6 +77,20 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    }
+  ],
+  "id": "/",
+  "shortcuts": [
+    {
+      "name": "Modo auto",
+      "short_name": "Auto",
+      "url": "/?modo=auto",
+      "icons": [
+        {
+          "src": "/icons/icon-192x192.png",
+          "sizes": "192x192"
+        }
+      ]
     }
   ]
 }

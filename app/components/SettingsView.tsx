@@ -261,7 +261,7 @@ export default function SettingsView({
 
       {/* Versión */}
       <p className="text-text-tertiary text-xs text-center">
-        Klarinet v1.1.0 — Hecho con ❤️
+        Klarinet v1.2.0 — Hecho con ❤️
       </p>
     </div>
   );

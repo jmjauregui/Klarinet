@@ -15,9 +15,17 @@ import AddToPlaylistModal from "./components/AddToPlaylistModal";
 import SaveQueueAsPlaylistModal from "./components/SaveQueueAsPlaylistModal";
 import LibraryView from "./components/LibraryView";
 import type { QuickStart } from "./components/CarMode";
-import { GENRES } from "./components/GenreOnboarding";
+import { GENRES } from "./lib/genres";
 import { resultToTrack, shuffled, cleanTitle } from "./lib/track";
 import { fetchGenreTracks } from "./lib/genre";
+import { recordPlay, recordGenrePlay } from "./lib/stats";
+import { klarinetIconSvg, svgDataUrl } from "./lib/brand";
+
+declare global {
+  interface Window {
+    __ksHide?: () => void;
+  }
+}
 import { useTheme } from "./components/ThemeToggle";
 import { useAccentColor } from "./components/SettingsView";
 import type { Track } from "./components/Player";
@@ -25,7 +33,7 @@ import type { SearchResultItem } from "./types/api";
 import type { Playlist } from "./components/AddToPlaylistModal";
 
 const MAX_HISTORY = 50;
-const currentVersion = "1.1.0";
+const currentVersion = "1.2.0";
 
 function searchResultsToTracks(results: SearchResultItem[]): Track[] {
   return results.map(resultToTrack);
@@ -219,13 +227,43 @@ export default function Home() {
       setShowOnboarding(true);
     }
     setOnboardingChecked(true);
+
+    // Atajo de la PWA (mantener presionado el icono → "Modo auto")
+    if (new URLSearchParams(window.location.search).get("modo") === "auto") {
+      setCarMode(true);
+      window.history.replaceState(null, "", "/");
+    }
   }, []);
+
+  // Cerrar el splash personalizado en cuanto la app tiene algo que mostrar
+  useEffect(() => {
+    if (onboardingChecked) window.__ksHide?.();
+  }, [onboardingChecked]);
+
+  // Favicon teñido con el color de acento de cada usuario
+  useEffect(() => {
+    // Solo se cambia el href: los <link> los maneja Next y no conviene quitarlos
+    // (Next los inserta en streaming, por eso también se observan los que lleguen después)
+    const href = svgDataUrl(klarinetIconSvg({ accent }));
+    const apply = () =>
+      document.querySelectorAll<HTMLLinkElement>('link[rel="icon"], link[rel="shortcut icon"]').forEach((l) => {
+        if (l.href === href) return;
+        l.href = href;
+        l.type = "image/svg+xml";
+        l.removeAttribute("sizes");
+      });
+    apply();
+    const observer = new MutationObserver(apply);
+    observer.observe(document.head, { childList: true });
+    return () => observer.disconnect();
+  }, [accent]);
 
   // Guardar en historial cada vez que cambia la canción
   useEffect(() => {
     if (!currentTrack) return;
     if (lastHistoryTrackId.current === currentTrack.id) return;
     lastHistoryTrackId.current = currentTrack.id;
+    recordPlay(currentTrack);
 
     setRecentlyPlayed((prev) => {
       // Eliminar duplicado si ya está en el historial
@@ -357,7 +395,8 @@ export default function Home() {
     fetchRelated(track);
   }, [searchResults, isSongSearch, fetchRelated]);
 
-  const handleHomePlayTrack = useCallback((track: Track, trackList?: Track[]) => {
+  const handleHomePlayTrack = useCallback((track: Track, trackList?: Track[], genreId?: string) => {
+    if (genreId) recordGenrePlay(genreId);
     setCurrentTrack(track);
     if (trackList) {
       setQueue(trackList);
@@ -409,7 +448,7 @@ export default function Home() {
         id: "favorites",
         emoji: "❤️",
         label: "Mis favoritos",
-        sublabel: `${favoriteTracks.length} canciones · aleatorio`,
+        sublabel: `${favoriteTracks.length} ${favoriteTracks.length === 1 ? "canción" : "canciones"} · aleatorio`,
         onStart: () => {
           const list = shuffled(favoriteTracks);
           playList(list[0], list);
@@ -424,7 +463,7 @@ export default function Home() {
           id: `pl-${pl.id}`,
           emoji: "🎶",
           label: pl.name,
-          sublabel: `${pl.tracks.length} canciones`,
+          sublabel: `${pl.tracks.length} ${pl.tracks.length === 1 ? "canción" : "canciones"}`,
           onStart: () => {
             const list = shuffled(pl.tracks);
             playList(list[0], list);
@@ -439,7 +478,10 @@ export default function Home() {
           emoji: g.emoji,
           label: `Radio ${g.label}`,
           sublabel: "Mezcla para el camino",
-          onStart: () => startRadio(g.label),
+          onStart: () => {
+            recordGenrePlay(g.id);
+            return startRadio(g.label);
+          },
         })
       );
     return qs;

@@ -2,25 +2,8 @@
 
 import { useState } from "react";
 import { Logo } from "./icons";
+import { GENRES } from "../lib/genres";
 
-const GENRES = [
-  { id: "pop", label: "Pop", emoji: "🎤", color: "#e11d48" },
-  { id: "rock", label: "Rock", emoji: "🎸", color: "#7c3aed" },
-  { id: "hip-hop", label: "Hip Hop", emoji: "🎧", color: "#d97706" },
-  { id: "electronica", label: "Electrónica", emoji: "🎛️", color: "#0891b2" },
-  { id: "jazz", label: "Jazz", emoji: "🎷", color: "#059669" },
-  { id: "clasica", label: "Clásica", emoji: "🎻", color: "#4338ca" },
-  { id: "rnb", label: "R&B", emoji: "🎵", color: "#be185d" },
-  { id: "latina", label: "Latina", emoji: "💃", color: "#ea580c" },
-  { id: "reggaeton", label: "Reggaeton", emoji: "🔥", color: "#dc2626" },
-  { id: "indie", label: "Indie", emoji: "🌿", color: "#16a34a" },
-  { id: "metal", label: "Metal", emoji: "🤘", color: "#374151" },
-  { id: "kpop", label: "K-Pop", emoji: "💜", color: "#a855f7" },
-  { id: "country", label: "Country", emoji: "🤠", color: "#b45309" },
-  { id: "blues", label: "Blues", emoji: "🎺", color: "#1d4ed8" },
-  { id: "soul", label: "Soul", emoji: "✨", color: "#9333ea" },
-  { id: "punk", label: "Punk", emoji: "⚡", color: "#65a30d" },
-];
 
 interface GenreOnboardingProps {
   onComplete: (genres: string[]) => void;
@@ -118,5 +101,3 @@ export default function GenreOnboarding({ onComplete }: GenreOnboardingProps) {
     </div>
   );
 }
-
-export { GENRES };

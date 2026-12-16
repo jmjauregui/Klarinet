@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import ServiceWorkerRegistrar from "./components/ServiceWorkerRegistrar";
+import { splashScript } from "./lib/splash";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -26,7 +27,7 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   title: "Klarinet — Reproductor de Música",
-  description: "Reproductor proxy de YouTube para escuchar música en streaming",
+  description: "Tu música en streaming, con un inicio, un color y una bienvenida hechos a tu medida",
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
@@ -35,6 +36,7 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
+      { url: "/icons/icon.svg", type: "image/svg+xml" },
       { url: "/icons/icon-192x192.png", sizes: "192x192", type: "image/png" },
       { url: "/icons/icon-512x512.png", sizes: "512x512", type: "image/png" },
     ],
@@ -62,6 +64,9 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
+        {/* Splash personalizado: se pinta antes de que cargue React */}
+        <div id="k-splash" aria-hidden suppressHydrationWarning dangerouslySetInnerHTML={{ __html: "" }} />
+        <script dangerouslySetInnerHTML={{ __html: splashScript() }} />
         <ServiceWorkerRegistrar />
         {children}
       </body>

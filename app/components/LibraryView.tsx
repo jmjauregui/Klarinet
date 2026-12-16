@@ -66,7 +66,7 @@ export default function LibraryView({
             <HeartIcon size={56} filled className="[&_path]:fill-white [&_path]:stroke-white drop-shadow-lg" />
             <span className="absolute bottom-3 left-3 right-3 text-white">
               <span className="block text-lg font-bold leading-tight">Favoritos</span>
-              <span className="block text-xs text-white/80">{favorites.length} canciones</span>
+              <span className="block text-xs text-white/80">{favorites.length} {favorites.length === 1 ? "canción" : "canciones"}</span>
             </span>
           </div>
         </button>

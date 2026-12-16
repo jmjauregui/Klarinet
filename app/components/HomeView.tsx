@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
-import { GENRES } from "./GenreOnboarding";
+import { GENRES } from "../lib/genres";
 import type { Track } from "./Player";
 import type { SearchResultItem } from "../types/api";
 import Artwork from "./Artwork";
@@ -11,7 +11,7 @@ import { cleanTitle, resultToTrack } from "../lib/track";
 import { fetchGenreTracks } from "../lib/genre";
 
 interface HomeViewProps {
-  onPlayTrack: (track: Track, trackList?: Track[]) => void;
+  onPlayTrack: (track: Track, trackList?: Track[], genreId?: string) => void;
   currentTrackId: string | null;
   recentlyPlayed: Track[];
   onRemoveFromHistory: (trackId: string) => void;
@@ -218,11 +218,12 @@ export default function HomeView({
 
   const handlePlayFromSection = (
     item: SearchResultItem,
-    sectionTracks: SearchResultItem[]
+    sectionTracks: SearchResultItem[],
+    genreId: string
   ) => {
     const track = resultToTrack(item);
     const trackList = sectionTracks.map(resultToTrack);
-    onPlayTrack(track, trackList);
+    onPlayTrack(track, trackList, genreId);
   };
 
   const handlePlayRecentTrack = (track: Track) => {
@@ -444,7 +445,7 @@ export default function HomeView({
             <h3 className="text-xl md:text-2xl font-bold flex-1">{section.label}</h3>
             {section.tracks.length > 0 && (
               <button
-                onClick={() => handlePlayFromSection(section.tracks[0], section.tracks)}
+                onClick={() => handlePlayFromSection(section.tracks[0], section.tracks, section.genreId)}
                 className="flex items-center gap-1.5 h-8 px-3.5 rounded-full bg-accent text-white text-xs font-semibold hover:bg-accent-hover transition-colors cursor-pointer"
               >
                 <PlayIcon size={12} />
@@ -477,7 +478,7 @@ export default function HomeView({
                       badge={item.duration_text}
                       active={active}
                       playing={active && playerIsPlaying}
-                      onClick={() => handlePlayFromSection(item, section.tracks)}
+                      onClick={() => handlePlayFromSection(item, section.tracks, section.genreId)}
                     />
                   </div>
                 );

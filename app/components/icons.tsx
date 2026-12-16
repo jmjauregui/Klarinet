@@ -1,5 +1,9 @@
 /* Iconos SVG compartidos. Todos heredan el color vía currentColor. */
 
+import { klarinetGlyphSvg } from "../lib/brand";
+
+const GLYPH = klarinetGlyphSvg().replace("<svg ", '<svg width="100%" height="100%" ');
+
 type IconProps = { size?: number; className?: string };
 
 export function PlayIcon({ size = 20, className }: IconProps) {
@@ -174,18 +178,19 @@ export function Equalizer({ playing = true, className = "" }: { playing?: boolea
   );
 }
 
-/** Marca de Klarinet: degradado con nota estilizada. */
+/** Marca de Klarinet: degradado del color de acento con el clarinete y sus ondas. */
 export function Logo({ size = 32, className = "" }: { size?: number; className?: string }) {
   return (
     <span
       className={`logo-mark inline-flex items-center justify-center shrink-0 ${className}`}
       style={{ width: size, height: size, borderRadius: size * 0.28 }}
     >
-      <svg width={size * 0.56} height={size * 0.56} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M9 18V5l12-2v13" />
-        <circle cx="6" cy="18" r="3" fill="#fff" />
-        <circle cx="18" cy="16" r="3" fill="#fff" />
-      </svg>
+      <span
+        aria-hidden
+        className="block"
+        style={{ width: size * 0.74, height: size * 0.74 }}
+        dangerouslySetInnerHTML={{ __html: GLYPH }}
+      />
     </span>
   );
 }
